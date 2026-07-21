@@ -1,0 +1,13 @@
+---
+# Host-specific networking overlay for app-01
+# Management interface stays DHCP; internal interface gets a static IP.
+
+network_host_overlay:
+  primary_dhcp:
+    mac: "CHANGE_ME_APP01_DHCP_MAC"
+
+  static_internal:
+    mac: "CHANGE_ME_APP01_STATIC_MAC"
+    ip:
+      address:
+        - CHANGE_ME_APP01_INTERNAL_IP/24

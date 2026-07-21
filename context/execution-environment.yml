@@ -1,0 +1,24 @@
+---
+# Optional custom Execution Environment for the RHEL GitOps demo.
+# Only needed if the default AAP EE does not include kubernetes.core.
+# Build and push:
+#   ansible-builder build -f context/execution-environment.yml -t <PAH-HOST>/ee-rhel-gitops:latest --container-runtime podman
+#   podman login <PAH-HOST> --tls-verify=false
+#   podman push <PAH-HOST>/ee-rhel-gitops:latest --tls-verify=false
+version: 3
+images:
+  base_image:
+    name: registry.redhat.io/ansible-automation-platform-27/ee-supported-rhel9:latest
+options:
+  package_manager_path: /usr/bin/microdnf
+dependencies:
+  galaxy: requirements.yml
+  python:
+    - kubernetes>=29.0.0
+    - openshift>=0.13.0
+additional_build_steps:
+  prepend_builder:
+    - ENV PYCMD=/usr/bin/python3.12
+    - RUN microdnf install -y gcc python3.12-devel && microdnf clean all
+  prepend_final:
+    - ENV PYCMD=/usr/bin/python3.12

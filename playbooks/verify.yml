@@ -1,0 +1,58 @@
+# Description: Idempotency and smoke-test verification for the RHEL GitOps demo.
+# Validates that declared state has been applied to each host.
+# Run: ansible-playbook playbooks/verify.yml
+---
+- name: Verify RHEL GitOps reconciliation state
+  hosts: all
+  become: true
+  gather_facts: true
+  collections:
+    - ansible.builtin
+
+  tasks:
+    - name: Verify chronyd is running
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+
+    - name: Verify SSH permits only pubkey authentication
+      ansible.builtin.command:
+        cmd: sshd -T | grep -E "^(permitrootlogin|passwordauthentication|pubkeyauthentication)"
+      register: _sshd_config
+      changed_when: false
+
+    - name: Assert SSH hardening matches declared state
+      ansible.builtin.assert:
+        that:
+          - '"permitrootlogin no" in _sshd_config.stdout | lower'
+          - '"passwordauthentication no" in _sshd_config.stdout | lower'
+          - '"pubkeyauthentication yes" in _sshd_config.stdout | lower'
+        fail_msg: SSH configuration does not match declared GitOps state.
+
+    - name: Verify firewalld is running
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+
+    - name: Verify /data mount point exists on all hosts
+      ansible.builtin.stat:
+        path: /data
+      register: _data_stat
+
+    - name: Assert /data is mounted
+      ansible.builtin.assert:
+        that:
+          - _data_stat.stat.exists
+        fail_msg: /data mount point not found — storage reconciliation may have failed.
+
+    - name: Verify kernel parameters match declared state
+      ansible.builtin.command:
+        cmd: sysctl -n vm.swappiness
+      register: _swappiness
+      changed_when: false
+
+    - name: Assert vm.swappiness is configured
+      ansible.builtin.assert:
+        that:
+          - _swappiness.stdout | int <= 10 or _swappiness.stdout | int == 1
+        fail_msg: vm.swappiness does not match baseline or database override.

@@ -1,0 +1,13 @@
+---
+# Web server group kernel tuning overlay
+
+kernel_settings_group:
+  net_core_somaxconn:
+    name: net.core.somaxconn
+    value: "65535"
+  net_ipv4_tcp_tw_reuse:
+    name: net.ipv4.tcp_tw_reuse
+    value: "1"
+  net_ipv4_tcp_fin_timeout:
+    name: net.ipv4.tcp_fin_timeout
+    value: "15"

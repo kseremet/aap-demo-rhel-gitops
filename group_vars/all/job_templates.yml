@@ -1,0 +1,16 @@
+---
+controller_labels:
+  - name: "{{ demo_label_name }}"
+    organization: "{{ demo_organization_name }}"
+
+controller_templates:
+  - name: JT - RHEL GitOps Reconciliation
+    organization: "{{ demo_organization_name }}"
+    job_type: run
+    inventory: "{{ demo_inventory_name }}"
+    project: "{{ demo_project_name }}"
+    playbook: site.yml
+    credentials:
+      - "{{ machine_credential_name }}"
+    labels:
+      - "{{ demo_label_name }}"

@@ -1,0 +1,13 @@
+---
+# Application server group kernel tuning overlay
+
+kernel_settings_group:
+  net_core_somaxconn:
+    name: net.core.somaxconn
+    value: "65535"
+  fs_file_max:
+    name: fs.file-max
+    value: "524288"
+  fs_nr_open:
+    name: fs.nr_open
+    value: "524288"

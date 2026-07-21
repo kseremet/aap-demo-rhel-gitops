@@ -1,0 +1,11 @@
+---
+# Application server group firewall overlay
+# Opens application ports for REST API and metrics.
+
+firewall_group_dict:
+  allow_app:
+    zone: public
+    state: enabled
+    port:
+      - 8080/tcp
+      - 9090/tcp

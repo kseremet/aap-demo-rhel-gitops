@@ -1,0 +1,18 @@
+---
+# Web server group storage overlay
+# Adds an application-specific volume for web content.
+
+storage_group_pools:
+  web_content_pool:
+    name: vg_web
+    type: lvm
+    state: present
+    disks:
+      - CHANGE_ME_WEB_DISK
+    volumes:
+      web_content_vol:
+        name: lv_www
+        size: 10g
+        mount_point: /var/www
+        fs_type: xfs
+        state: present

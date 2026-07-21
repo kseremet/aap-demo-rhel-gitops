@@ -1,0 +1,18 @@
+---
+# Application server group storage overlay
+# Adds an application data volume.
+
+storage_group_pools:
+  app_data_pool:
+    name: vg_app
+    type: lvm
+    state: present
+    disks:
+      - CHANGE_ME_APP_DISK
+    volumes:
+      app_data_vol:
+        name: lv_app_data
+        size: 20g
+        mount_point: /opt/app
+        fs_type: xfs
+        state: present

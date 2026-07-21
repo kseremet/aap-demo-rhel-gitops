@@ -1,0 +1,36 @@
+# Description: Generate SSH keypair for demo VM access.
+# Creates a keypair in files/ and stores the private key path in vault.yml.
+# Run once before provisioning VMs:
+#   ansible-playbook playbooks/setup/01_generate_keys.yml
+---
+- name: Generate SSH keypair for RHEL GitOps demo
+  hosts: localhost
+  gather_facts: false
+  collections:
+    - community.crypto
+    - ansible.builtin
+
+  tasks:
+    - name: Ensure files directory exists
+      ansible.builtin.file:
+        path: files/
+        state: directory
+        mode: "0755"
+
+    - name: Generate ED25519 SSH keypair
+      community.crypto.openssh_keypair:
+        path: "files/{{ demo_ssh_key_name }}"
+        type: ed25519
+        comment: "rhel-gitops-demo"
+      register: _keypair
+
+    - name: Display public key for reference
+      ansible.builtin.debug:
+        msg: "Generated SSH keypair at files/{{ demo_ssh_key_name }} and files/{{ demo_ssh_key_name }}.pub"
+
+    - name: Confirm private key must be protected
+      ansible.builtin.debug:
+        msg: >-
+          The private key at files/{{ demo_ssh_key_name }} is gitignored.
+          Add its path as demo_ssh_private_key_file in demo_variables.yml if not already set.
+          In vault.yml, set vault_demo_ssh_private_key_file to this path.

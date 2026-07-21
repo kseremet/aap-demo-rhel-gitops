@@ -1,0 +1,8 @@
+---
+# Host-specific storage overlay for web-01
+# Binds the web content volume group to a physical disk.
+
+storage_host_pools:
+  web_content_pool:
+    disks:
+      - /dev/disk/by-id/CHANGE_ME_WEB01_DISK_ID

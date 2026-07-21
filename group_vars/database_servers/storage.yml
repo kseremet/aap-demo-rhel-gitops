@@ -1,0 +1,24 @@
+---
+# Database server group storage overlay
+# Adds a database-dedicated volume with higher IO performance sizing.
+
+storage_group_pools:
+  db_data_pool:
+    name: vg_db
+    type: lvm
+    state: present
+    disks:
+      - CHANGE_ME_DB_DISK
+    volumes:
+      db_data_vol:
+        name: lv_db_data
+        size: 50g
+        mount_point: /var/lib/pgsql
+        fs_type: xfs
+        state: present
+      db_wal_vol:
+        name: lv_db_wal
+        size: 20g
+        mount_point: /var/lib/pgsql/wal
+        fs_type: xfs
+        state: present

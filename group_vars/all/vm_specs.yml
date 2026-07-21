@@ -1,0 +1,25 @@
+---
+# VM specifications for the RHEL GitOps demo.
+# Dict keyed by host name; each entry defines the KubeVirt VM parameters.
+
+vm_specs:
+  web-01:
+    vm_name: web-01-gitops
+    role: web_server
+    cpu_cores: 2
+    memory: 2Gi
+  web-02:
+    vm_name: web-02-gitops
+    role: web_server
+    cpu_cores: 2
+    memory: 2Gi
+  db-01:
+    vm_name: db-01-gitops
+    role: database_server
+    cpu_cores: 2
+    memory: 4Gi
+  app-01:
+    vm_name: app-01-gitops
+    role: app_server
+    cpu_cores: 2
+    memory: 4Gi

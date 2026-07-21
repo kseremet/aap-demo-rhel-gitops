@@ -1,0 +1,116 @@
+# Description: Provision RHEL VMs on OpenShift Virtualization (KubeVirt).
+# Creates VMs from the specified DataSource, injects SSH public key via cloud-init,
+# and waits for each VM to reach Running state.
+# Run after 01_generate_keys.yml:
+#   ansible-playbook playbooks/setup/02_provision_vms.yml
+---
+- name: Provision RHEL VMs for GitOps demo
+  hosts: localhost
+  gather_facts: false
+  collections:
+    - kubernetes.core
+    - ansible.builtin
+
+  vars:
+    _vm_list: "{{ vm_specs | dict2items }}"
+    _openshift_host: "{{ openshift_api_url }}"
+    _openshift_token: "{{ openshift_auth_token }}"
+
+  tasks:
+    - name: Verify OpenShift connectivity
+      kubernetes.core.k8s_info:
+        api_version: kubevirt.io/v1
+        kind: VirtualMachine
+        namespace: "{{ openshift_vm_namespace }}"
+        host: "{{ _openshift_host }}"
+        api_key: "{{ _openshift_token }}"
+        validate_certs: "{{ openshift_validate_certs }}"
+      register: _existing_vms
+
+    - name: Read SSH public key for cloud-init
+      ansible.builtin.slurp:
+        src: "files/{{ demo_ssh_key_name }}.pub"
+      register: _ssh_pub_key
+
+    - name: Set cloud-init user data
+      ansible.builtin.set_fact:
+        _cloud_init_user_data: |
+          #cloud-config
+          user: cloud-user
+          ssh_authorized_keys:
+            - {{ _ssh_pub_key.content | b64decode | trim }}
+          ssh_pwauth: false
+          disable_root: true
+
+    - name: Create KubeVirt VirtualMachines from DataSource
+      kubernetes.core.kubevirt_vm:
+        name: "{{ item.value.vm_name }}"
+        namespace: "{{ openshift_vm_namespace }}"
+        state: present
+        host: "{{ _openshift_host }}"
+        api_key: "{{ _openshift_token }}"
+        validate_certs: "{{ openshift_validate_certs }}"
+        labels:
+          app: "{{ item.value.vm_name }}"
+          demo: rhel-gitops
+          role: "{{ item.value.role }}"
+        data_volume_templates:
+          - metadata:
+              name: "{{ item.value.vm_name }}"
+            spec:
+              sourceRef:
+                kind: DataSource
+                name: "{{ openshift_vm_datasource_name }}"
+                namespace: "{{ openshift_vm_datasource_namespace }}"
+              storage:
+                resources:
+                  requests:
+                    storage: "{{ openshift_vm_storage_size }}"
+        run_strategy: Always
+        cpu:
+          cores: "{{ item.value.cpu_cores }}"
+          sockets: 1
+          threads: 1
+        memory: "{{ item.value.memory }}"
+        networks:
+          - name: default
+            pod: {}
+          - name: internal
+            pod: {}
+        interrupts:
+          - name: default
+            masquerade: {}
+          - name: internal
+            bridge: {}
+        volumes:
+          - name: rootdisk
+            data_volume:
+              name: "{{ item.value.vm_name }}"
+          - name: cloudinitdisk
+            cloud_init_no_cloud:
+              user_data: "{{ _cloud_init_user_data }}"
+      loop: "{{ _vm_list }}"
+      loop_control:
+        loop_var: item
+      register: _provisioned_vms
+
+    - name: Wait for all VMs to reach Running state
+      kubernetes.core.kubevirt_vm_info:
+        name: "{{ item.item.value.vm_name }}"
+        namespace: "{{ openshift_vm_namespace }}"
+        host: "{{ _openshift_host }}"
+        api_key: "{{ _openshift_token }}"
+        validate_certs: "{{ openshift_validate_certs }}"
+      loop: "{{ _provisioned_vms.results }}"
+      loop_control:
+        loop_var: item
+      register: _vm_status
+      until:
+        - _vm_status.resources | length > 0
+        - _vm_status.resources[0].status.printableStatus == "Running"
+      retries: 30
+      delay: 10
+
+    - name: Display provisioned VMs
+      ansible.builtin.debug:
+        msg: "Provisioned {{ _vm_list | length }} VMs in namespace {{ openshift_vm_namespace }}."

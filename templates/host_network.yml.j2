@@ -1,0 +1,14 @@
+---
+# Auto-populated by playbooks/setup/03_populate_facts.yml.
+# Management interface stays DHCP; internal interface gets a static IP.
+# Edit the internal IP address below to match your subnet.
+
+network_host_overlay:
+  primary_dhcp:
+    mac: "{{ _dhcp_mac }}"
+
+  static_internal:
+    mac: "{{ _internal_mac }}"
+    ip:
+      address:
+        - CHANGE_ME_INTERNAL_IP/24

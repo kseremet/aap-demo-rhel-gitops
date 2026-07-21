@@ -1,0 +1,34 @@
+# Description: Remove demo VMs from OpenShift Virtualization.
+# Deletes all KubeVirt VirtualMachines created for the RHEL GitOps demo.
+# Run:
+#   ansible-playbook playbooks/cleanup/01_remove_vms.yml
+---
+- name: Remove RHEL GitOps demo VMs
+  hosts: localhost
+  gather_facts: false
+  collections:
+    - kubernetes.core
+    - ansible.builtin
+
+  vars:
+    _vm_list: "{{ vm_specs | dict2items }}"
+    _openshift_host: "{{ openshift_api_url }}"
+    _openshift_token: "{{ openshift_auth_token }}"
+
+  tasks:
+    - name: Delete KubeVirt VirtualMachines
+      kubernetes.core.kubevirt_vm:
+        name: "{{ item.value.vm_name }}"
+        namespace: "{{ openshift_vm_namespace }}"
+        state: absent
+        host: "{{ _openshift_host }}"
+        api_key: "{{ _openshift_token }}"
+        validate_certs: "{{ openshift_validate_certs }}"
+        force: true
+      loop: "{{ _vm_list }}"
+      loop_control:
+        loop_var: item
+
+    - name: Confirm VMs removed
+      ansible.builtin.debug:
+        msg: "Removed {{ _vm_list | length }} VMs from namespace {{ openshift_vm_namespace }}."

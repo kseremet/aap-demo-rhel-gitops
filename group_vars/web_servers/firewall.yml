@@ -1,0 +1,11 @@
+---
+# Web server group firewall overlay
+# Opens HTTP/HTTPS in addition to the fleet baseline.
+
+firewall_group_dict:
+  allow_http:
+    zone: public
+    state: enabled
+    service:
+      - http
+      - https

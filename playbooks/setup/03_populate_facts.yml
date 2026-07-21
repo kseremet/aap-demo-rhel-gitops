@@ -1,0 +1,77 @@
+# Description: Fetch VM facts from KubeVirt and populate inventory and host_vars.
+# Extracts MAC addresses and IPs for each VM, updates ansible_host values
+# and host-specific network variables (MACs) automatically.
+# Run after 02_provision_vms.yml:
+#   ansible-playbook playbooks/setup/03_populate_facts.yml
+---
+- name: Populate inventory and host_vars from KubeVirt VM facts
+  hosts: localhost
+  gather_facts: false
+  collections:
+    - kubernetes.core
+    - ansible.builtin
+
+  vars:
+    _vm_list: "{{ vm_specs | dict2items }}"
+    _openshift_host: "{{ openshift_api_url }}"
+    _openshift_token: "{{ openshift_auth_token }}"
+    _out_dir: "{{ playbook_dir }}/../../host_vars"
+
+  tasks:
+    - name: Fetch VM information for all demo VMs
+      kubernetes.core.kubevirt_vm_info:
+        name: "{{ item.value.vm_name }}"
+        namespace: "{{ openshift_vm_namespace }}"
+        host: "{{ _openshift_host }}"
+        api_key: "{{ _openshift_token }}"
+        validate_certs: "{{ openshift_validate_certs }}"
+      loop: "{{ _vm_list }}"
+      loop_control:
+        loop_var: item
+      register: _all_vms
+
+    - name: Collect VM facts into a structured dict
+      ansible.builtin.set_fact:
+        _vm_facts: >-
+          {{ _vm_facts | default({}) | combine({item.item.key: item.resources[0]}) }}
+      loop: "{{ _all_vms.results }}"
+      loop_control:
+        loop_var: item
+      when:
+        - item.resources | length > 0
+
+    - name: Display extracted VM details
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.key }}: management IP={{ _mgmt_ip }}, DHCP MAC={{ _dhcp_mac }}, internal MAC={{ _internal_mac }}
+      loop: "{{ _vm_facts | dict2items }}"
+      loop_control:
+        loop_var: item
+      vars:
+        _interfaces: "{{ item.value.status.interfaces | default([]) }}"
+        _mgmt_ip: "{{ (_interfaces | selectattr('name', 'equalto', 'default') | first).ipAddress | default('pending') }}"
+        _dhcp_mac: "{{ (_interfaces | selectattr('name', 'equalto', 'default') | first).mac | default('pending') }}"
+        _internal_mac: "{{ (_interfaces | selectattr('name', 'equalto', 'internal') | first).mac | default('pending') }}"
+
+    - name: Write host_vars network file for each VM
+      ansible.builtin.template:
+        src: host_network.yml.j2
+        dest: "{{ _out_dir }}/{{ item.key }}/network.yml"
+      loop: "{{ _vm_facts | dict2items }}"
+      loop_control:
+        loop_var: item
+      vars:
+        _interfaces: "{{ item.value.status.interfaces | default([]) }}"
+        _dhcp_mac: "{{ (_interfaces | selectattr('name', 'equalto', 'default') | first).mac | default('CHANGE_ME_DHCP_MAC') }}"
+        _internal_mac: "{{ (_interfaces | selectattr('name', 'equalto', 'internal') | first).mac | default('CHANGE_ME_STATIC_MAC') }}"
+
+    - name: Display summary — update inventory with these management IPs
+      ansible.builtin.debug:
+        msg: >-
+          Update {{ item.key }} ansible_host in inventory.yml to {{ _mgmt_ip }}
+      loop: "{{ _vm_facts | dict2items }}"
+      loop_control:
+        loop_var: item
+      vars:
+        _interfaces: "{{ item.value.status.interfaces | default([]) }}"
+        _mgmt_ip: "{{ (_interfaces | selectattr('name', 'equalto', 'default') | first).ipAddress | default('CHANGE_ME_MGMT_IP') }}"

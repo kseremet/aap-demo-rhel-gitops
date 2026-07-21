@@ -1,0 +1,13 @@
+vault.yml
+group_vars/all/demo_variables.yml
+collections/ansible_collections/
+*.retry
+__pycache__/
+*.pyc
+ansible.cfg
+.ansible/
+files/demo_key
+files/demo_key.pub
+context/_build/
+context/files/
+context/context/

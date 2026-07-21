@@ -1,0 +1,57 @@
+# Description: Apply AAP Configuration as Code for the RHEL GitOps demo.
+# Creates organization, credentials, inventory, project, and job template.
+# Run from the artifact root after copying demo_variables.yml.example and vault.yml:
+#   ansible-playbook playbooks/aap_config.yml --vault-id @prompt
+# Safe to re-run; infra.aap_configuration dispatch reconciles desired state.
+---
+- name: Apply RHEL GitOps demo configuration to AAP
+  hosts: localhost
+  gather_facts: false
+  collections:
+    - infra.aap_configuration
+    - ansible.builtin
+  vars_files:
+    - ../vault.yml
+    - ../group_vars/all/demo_variables.yml
+  pre_tasks:
+    - name: Validate required variables
+      ansible.builtin.assert:
+        that:
+          - aap_hostname is defined
+          - aap_hostname != "CHANGE_ME"
+          - demo_project_scm_url is defined
+          - demo_project_scm_url != "CHANGE_ME_GIT_REPO_URL"
+          - aap_username is defined
+          - aap_password is defined
+        fail_msg: >-
+          Configure aap_hostname and demo_project_scm_url in demo_variables.yml
+          and AAP credentials in vault.yml before running CasC.
+
+    - name: Validate OpenShift variables when infrastructure management is enabled
+      ansible.builtin.assert:
+        that:
+          - openshift_api_url is defined
+          - openshift_api_url != "CHANGE_ME"
+          - openshift_auth_token is defined
+          - openshift_auth_token != "CHANGE_ME"
+          - demo_ssh_key_name is defined
+        fail_msg: >-
+          Configure OpenShift connection variables in demo_variables.yml and vault.yml,
+          or set demo_manage_infrastructure: false to skip provisioning objects.
+      when: demo_manage_infrastructure | default(true) | bool
+
+    - name: Merge infrastructure job templates when infrastructure management is enabled
+      ansible.builtin.set_fact:
+        controller_templates: >-
+          {{ controller_templates | default([]) + controller_templates_infra | default([]) }}
+      when: demo_manage_infrastructure | default(true) | bool
+  roles:
+    # NOTE: infra.aap_configuration is validated content (not certified).
+    - role: infra.aap_configuration.dispatch
+      tags:
+        - all
+        - organizations
+        - credentials
+        - inventories
+        - projects
+        - job_templates

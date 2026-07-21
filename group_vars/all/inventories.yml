@@ -1,0 +1,7 @@
+---
+controller_inventories:
+  - name: "{{ demo_inventory_name }}"
+    organization: "{{ demo_organization_name }}"
+    variables:
+      # Inventory variables source from the repository's inventory.yml
+      ansible_ssh_common_args: "-o StrictHostKeyChecking=no"

@@ -1,0 +1,8 @@
+---
+# Host-specific storage overlay for app-01
+# Binds the application volume group to a physical disk.
+
+storage_host_pools:
+  app_data_pool:
+    disks:
+      - /dev/disk/by-id/CHANGE_ME_APP01_DISK_ID
