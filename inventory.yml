@@ -15,14 +15,14 @@ all:
         web_servers:
           hosts:
             web-01:
-              ansible_host: CHANGE_ME_WEB01_MGMT_IP
+              ansible_host: 10.131.0.36
             web-02:
-              ansible_host: CHANGE_ME_WEB02_MGMT_IP
+              ansible_host: 10.131.0.37
         database_servers:
           hosts:
             db-01:
-              ansible_host: CHANGE_ME_DB01_MGMT_IP
+              ansible_host: 10.131.0.38
         app_servers:
           hosts:
             app-01:
-              ansible_host: CHANGE_ME_APP01_MGMT_IP
+              ansible_host: 10.131.0.39
