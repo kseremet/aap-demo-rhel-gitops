@@ -1,6 +1,6 @@
 ---
 # Fleet-wide network interface baseline
-# Management interface (DHCP) + internal interface (static, overridden per host).
+# Management interface (DHCP pod network) + internal interface (static, Multus VLAN).
 
 network_connections_baseline:
   primary_dhcp:

@@ -22,11 +22,12 @@ cp group_vars/all/demo_variables.yml.example group_vars/all/demo_variables.yml
 cp vault.yml.example vault.yml && ansible-vault encrypt vault.yml
 # Edit demo_variables.yml and vault.yml with your values
 ansible-playbook playbooks/setup/01_generate_keys.yml
-ansible-playbook playbooks/setup/02_provision_vms.yml
-ansible-playbook playbooks/setup/03_populate_facts.yml
-# Update inventory.yml with management IPs from 03_populate_facts output
+ansible-playbook playbooks/setup/02_provision_vms.yml --vault-id @prompt
+ansible-playbook playbooks/setup/03_populate_facts.yml --vault-id @prompt
 # Set static internal IPs in each host_vars/<host>/network.yml
-ansible-playbook site.yml
+git add . && git commit -m "Populated VM facts" && git push
+ansible-playbook playbooks/aap_config.yml --vault-id @prompt
+# Launch JT - RHEL GitOps Reconciliation from the AAP UI
 ```
 
 ### Customer/PoC mode (pre-existing VMs)
@@ -188,7 +189,8 @@ The reconciliation loop works as follows:
 | `redhat.rhel_system_roles` | certified | Declarative OS configuration roles |
 | `infra.aap_configuration` | validated | AAP Configuration as Code |
 | `ansible.controller` | certified | Direct AAP object management (cleanup) |
-| `kubernetes.core` | certified | KubeVirt VM provisioning and fact queries |
+| `kubevirt.core` | certified | KubeVirt VM provisioning and fact queries |
+| `kubernetes.core` | certified | OpenShift API connectivity (`k8s_info`) |
 | `community.crypto` | community | SSH keypair generation |
 
 ## Step-by-step deployment

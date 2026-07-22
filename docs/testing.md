@@ -39,7 +39,7 @@ Tracks testing progress for this demo. Update after each session. For procedural
 
 | Component | Status | Last tested | Notes |
 |---|---|---|---|
-| EE build and push | Not tested | — | Optional; only needed if default EE lacks kubernetes.core |
+| EE build and push | Not tested | — | Optional; only needed if default EE lacks kubevirt.core |
 
 ### Inventories
 

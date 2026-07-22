@@ -1,13 +1,16 @@
 ---
-# Host-specific networking overlay for db-01
-# Management interface stays DHCP; internal interface gets a static IP.
+# Skeleton — populated at runtime by 03_populate_facts.yml.
+# 1. Edit the static internal IP after provisioning.
+# 2. Commit and push so AAP picks up the real values.
+# 3. Before a new demo run: git reset --hard skeleton
+#    Then re-run 02_provision_vms → 03_populate_facts → commit → push.
 
 network_host_overlay:
   primary_dhcp:
-    mac: "CHANGE_ME_DB01_DHCP_MAC"
+    mac: "CHANGE_ME_DHCP_MAC"
 
   static_internal:
-    mac: "CHANGE_ME_DB01_STATIC_MAC"
+    mac: "CHANGE_ME_STATIC_MAC"
     ip:
       address:
-        - CHANGE_ME_DB01_INTERNAL_IP/24
+        - CHANGE_ME_INTERNAL_IP/24

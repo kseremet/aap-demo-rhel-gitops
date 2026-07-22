@@ -6,10 +6,15 @@
 ---
 - name: Provision RHEL VMs for GitOps demo
   hosts: localhost
+  connection: local
   gather_facts: false
+  become: false
   collections:
+    - kubevirt.core
     - kubernetes.core
     - ansible.builtin
+  vars_files:
+    - ../../vault.yml
 
   vars:
     _vm_list: "{{ vm_specs | dict2items }}"
@@ -43,7 +48,7 @@
           disable_root: true
 
     - name: Create KubeVirt VirtualMachines from DataSource
-      kubernetes.core.kubevirt_vm:
+      kubevirt.core.kubevirt_vm:
         name: "{{ item.value.vm_name }}"
         namespace: "{{ openshift_vm_namespace }}"
         state: present
@@ -67,41 +72,58 @@
                   requests:
                     storage: "{{ openshift_vm_storage_size }}"
         run_strategy: Always
-        cpu:
-          cores: "{{ item.value.cpu_cores }}"
-          sockets: 1
-          threads: 1
-        memory: "{{ item.value.memory }}"
-        networks:
-          - name: default
-            pod: {}
-          - name: internal
-            pod: {}
-        interrupts:
-          - name: default
-            masquerade: {}
-          - name: internal
-            bridge: {}
-        volumes:
-          - name: rootdisk
-            data_volume:
-              name: "{{ item.value.vm_name }}"
-          - name: cloudinitdisk
-            cloud_init_no_cloud:
-              user_data: "{{ _cloud_init_user_data }}"
+        spec:
+          domain:
+            cpu:
+              cores: "{{ item.value.cpu_cores }}"
+              sockets: 1
+              threads: 1
+            memory:
+              guest: "{{ item.value.memory }}"
+            devices:
+              disks:
+                - name: rootdisk
+                  disk:
+                    bus: virtio
+                - name: cloudinitdisk
+                  disk:
+                    bus: virtio
+              interfaces:
+                - name: default
+                  masquerade: {}
+                - name: nic2
+                  bridge: {}
+            features:
+              smm:
+                enabled: true
+            firmware:
+              bootloader:
+                efi: {}
+          networks:
+            - name: default
+              pod: {}
+            - name: nic2
+              multus:
+                networkName: "{{ openshift_vm_multus_network_name }}"
+          volumes:
+            - name: rootdisk
+              dataVolume:
+                name: "{{ item.value.vm_name }}"
+            - name: cloudinitdisk
+              cloudInitNoCloud:
+                userData: "{{ _cloud_init_user_data }}"
       loop: "{{ _vm_list }}"
       loop_control:
         loop_var: item
-      register: _provisioned_vms
 
     - name: Wait for all VMs to reach Running state
-      kubernetes.core.kubevirt_vm_info:
-        name: "{{ item.item.value.vm_name }}"
+      kubevirt.core.kubevirt_vm_info:
+        name: "{{ item.value.vm_name }}"
         namespace: "{{ openshift_vm_namespace }}"
         host: "{{ _openshift_host }}"
         api_key: "{{ _openshift_token }}"
         validate_certs: "{{ openshift_validate_certs }}"
-      loop: "{{ _provisioned_vms.results }}"
+      loop: "{{ _vm_list }}"
       loop_control:
         loop_var: item
       register: _vm_status
@@ -113,4 +135,7 @@
 
     - name: Display provisioned VMs
       ansible.builtin.debug:
-        msg: "Provisioned {{ _vm_list | length }} VMs in namespace {{ openshift_vm_namespace }}."
+        msg: "{{ item.value.vm_name }}: Running"
+      loop: "{{ _vm_list }}"
+      loop_control:
+        loop_var: item

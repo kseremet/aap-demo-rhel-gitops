@@ -8,62 +8,44 @@ When `demo_manage_infrastructure: true`, start by provisioning the demo infrastr
 
 ```bash
 ansible-playbook playbooks/setup/01_generate_keys.yml
-ansible-playbook playbooks/setup/02_provision_vms.yml
-ansible-playbook playbooks/setup/03_populate_facts.yml
+ansible-playbook playbooks/setup/02_provision_vms.yml --vault-id @prompt
+ansible-playbook playbooks/setup/03_populate_facts.yml --vault-id @prompt
 ```
 
-Update `inventory.yml` with the management IPs shown by `03_populate_facts.yml`, then edit each host's `host_vars/<host>/network.yml` to set the static internal IP.
+Edit each host's `host_vars/<host>/network.yml` to set the static internal IP, then push to Git and configure AAP:
+
+```bash
+git add . && git commit -m "Populated VM facts and network config" && git push
+ansible-playbook playbooks/aap_config.yml --vault-id @prompt
+```
+
+All subsequent phases run from the AAP UI by launching **JT - RHEL GitOps Reconciliation**. The VMs are on the pod network and AAP reaches them via their pod IPs.
 
 ### Phase 1: Baseline deployment (fleet-wide state)
 
-All RHEL VMs are converged to a common baseline. Every host gets identical SSH hardening, sudo policy, chrony, firewall defaults, kernel baseline, and a standard `/data` LVM volume.
+Launch **JT - RHEL GitOps Reconciliation** from the AAP UI.
 
-```bash
-ansible-playbook site.yml
-```
-
-Expected outcome: All four hosts have identical core configuration. Confirm by checking SSH config, firewall zones, chrony status, and `/data` mount point on any host.
+Expected outcome: All four hosts have identical core configuration.
 
 ### Phase 2: Group-specific state (role-based divergence)
 
-Each group declares its role-specific requirements in `group_vars/<group>/`. The playbook merges these with the baseline:
+Each group declares its role-specific requirements in `group_vars/<group>/`. The playbook merges these with the baseline.
 
 - `web_servers`: HTTP/HTTPS firewall rules, web-optimized kernel tuning (`tcp_tw_reuse`, high `somaxconn`), `/var/www` LVM volume
 - `database_servers`: PostgreSQL port restricted to the app subnet, database-optimized kernel tuning (shared memory, dirty pages), `/var/lib/pgsql` and WAL volumes
 - `app_servers`: Ports 8080/9090, high `file-max` and `nr_open`
 
-Show the diff in Git before running:
-
-```bash
-git diff HEAD~1 -- group_vars/
-ansible-playbook site.yml
-```
+Commit the group_vars changes and push, then launch the job template from AAP.
 
 Expected outcome: Each host now reflects its role-specific configuration on top of the baseline.
 
 ### Phase 3: Host-specific overrides (individual identity)
 
-Each host declares its unique identity: MAC addresses, static internal IPs, and specific disk bindings.
+Each host declares its unique identity: MAC addresses, static internal IPs, and specific disk bindings. Commit, push, and launch the job template.
 
-```bash
-ansible-playbook site.yml
-```
+### Phase 4: Git push triggers reconciliation
 
-### Phase 4: AAP reconciliation (GitOps loop)
-
-Push the repository to Git:
-
-```bash
-git add . && git commit -m "Declare RHEL fleet state via System Roles" && git push
-```
-
-Apply AAP CasC:
-
-```bash
-ansible-playbook playbooks/aap_config.yml --vault-id @prompt
-```
-
-In the AAP UI, launch **JT - RHEL GitOps Reconciliation**. The job runs `site.yml` against all hosts. Any drift since the last run is corrected.
+Push the repository to Git and launch **JT - RHEL GitOps Reconciliation** from the AAP UI. The job runs `site.yml` against all hosts. Any drift since the last run is corrected.
 
 ### Phase 5: Demonstrate drift correction
 

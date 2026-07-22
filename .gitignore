@@ -8,6 +8,11 @@ ansible.cfg
 .ansible/
 files/demo_key
 files/demo_key.pub
+playbooks/setup/files/
+node_modules/
+package.json
+package-lock.json
+AGENTS.md
 context/_build/
 context/files/
 context/context/

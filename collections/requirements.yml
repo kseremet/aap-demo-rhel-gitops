@@ -3,6 +3,7 @@ collections:
   - name: redhat.rhel_system_roles
   - name: infra.aap_configuration
   - name: ansible.controller
+  - name: kubevirt.core
   - name: kubernetes.core
   - name: community.crypto
 

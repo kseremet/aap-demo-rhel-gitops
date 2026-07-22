@@ -1,22 +1,28 @@
 ---
+# Skeleton — populated at runtime by 03_populate_facts.yml.
+# ansible_host values are updated with pod network IPs from KubeVirt VMI.
+# Before a new demo run: git reset --hard skeleton
+# Then re-run 02_provision_vms → 03_populate_facts → commit → push.
+
 all:
   children:
-    web_servers:
-      hosts:
-        web-01:
-          # Management interface IP (DHCP or cloud-init assigned).
-          ansible_host: CHANGE_ME_WEB01_MGMT_IP
-        web-02:
-          ansible_host: CHANGE_ME_WEB02_MGMT_IP
-    database_servers:
-      hosts:
-        db-01:
-          ansible_host: CHANGE_ME_DB01_MGMT_IP
-    app_servers:
-      hosts:
-        app-01:
-          ansible_host: CHANGE_ME_APP01_MGMT_IP
-  vars:
-    ansible_user: cloud-user
-    ansible_become: true
-    ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
+    rhel_fleet:
+      vars:
+        ansible_user: cloud-user
+        ansible_become: true
+        ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
+      children:
+        web_servers:
+          hosts:
+            web-01:
+              ansible_host: CHANGE_ME_WEB01_MGMT_IP
+            web-02:
+              ansible_host: CHANGE_ME_WEB02_MGMT_IP
+        database_servers:
+          hosts:
+            db-01:
+              ansible_host: CHANGE_ME_DB01_MGMT_IP
+        app_servers:
+          hosts:
+            app-01:
+              ansible_host: CHANGE_ME_APP01_MGMT_IP

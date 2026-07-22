@@ -49,6 +49,12 @@ Edit the encrypted file and set:
 ansible-vault edit vault.yml
 ```
 
+Any playbook that reads vault secrets must include the vault decrypt flag:
+
+```bash
+ansible-playbook ... --vault-id @prompt
+```
+
 ## Generate SSH keypair
 
 ```bash
@@ -60,7 +66,7 @@ This creates `files/demo_key` and `files/demo_key.pub` (both gitignored). The pu
 ## Provision VMs (lab/dev mode)
 
 ```bash
-ansible-playbook playbooks/setup/02_provision_vms.yml
+ansible-playbook playbooks/setup/02_provision_vms.yml --vault-id @prompt
 ```
 
 Creates four RHEL 9 VMs from the OpenShift DataSource template. Each VM gets two network interfaces:
@@ -70,24 +76,24 @@ Creates four RHEL 9 VMs from the OpenShift DataSource template. Each VM gets two
 ## Populate facts from provisioned VMs
 
 ```bash
-ansible-playbook playbooks/setup/03_populate_facts.yml
+ansible-playbook playbooks/setup/03_populate_facts.yml --vault-id @prompt
 ```
 
 Queries each VM via KubeVirt API and auto-populates:
-- `host_vars/<host>/network.yml` — DHCP MAC and internal MAC addresses
-- Displays management IPs for updating `inventory.yml`
+- `host_vars/<host>/network.yml` — MAC addresses for both interfaces
+- `inventory.yml` — management IPs extracted from VMI status (pod network)
 
-After running this, edit `inventory.yml` and set each host's `ansible_host` to the management IP shown in the playbook output. Then set the static IP for the internal interface in each `host_vars/<host>/network.yml` file.
+## Set static internal IPs
 
-## Configure host-specific storage disks
+Edit each `host_vars/<host>/network.yml` and replace `CHANGE_ME_INTERNAL_IP/24` with a static IP on the Multus VLAN subnet for the `static_internal` interface.
 
-Each host's `host_vars/<host>/storage.yml` references disk-by-id values. After provisioning, run the following on each VM to discover disk IDs:
+## Push to Git
+
+After populating facts and setting static IPs, commit and push so AAP can sync the repository:
 
 ```bash
-ls -la /dev/disk/by-id/
+git add . && git commit -m "Populated VM facts and network config" && git push
 ```
-
-Update the `CHANGE_ME_*_DISK_ID` placeholders in the corresponding `host_vars/<host>/storage.yml` files.
 
 ## Apply AAP Configuration as Code
 
@@ -96,6 +102,12 @@ ansible-playbook playbooks/aap_config.yml --vault-id @prompt
 ```
 
 Creates organization, inventory, project, credentials, and job templates. When `demo_manage_infrastructure: true`, also creates provisioning and teardown job templates.
+
+The reconciliation runs on AAP, not from your laptop. AAP can reach the VMs over their pod network IPs.
+
+## Launch reconciliation
+
+Open the AAP UI, navigate to **Resources > Templates**, and launch **JT - RHEL GitOps Reconciliation**. The playbook runs `site.yml` against all four hosts in the inventory.
 
 ## Cleanup
 

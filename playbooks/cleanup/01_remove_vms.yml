@@ -5,10 +5,14 @@
 ---
 - name: Remove RHEL GitOps demo VMs
   hosts: localhost
+  connection: local
   gather_facts: false
+  become: false
   collections:
-    - kubernetes.core
+    - kubevirt.core
     - ansible.builtin
+  vars_files:
+    - ../../vault.yml
 
   vars:
     _vm_list: "{{ vm_specs | dict2items }}"
@@ -17,7 +21,7 @@
 
   tasks:
     - name: Delete KubeVirt VirtualMachines
-      kubernetes.core.kubevirt_vm:
+      kubevirt.core.kubevirt_vm:
         name: "{{ item.value.vm_name }}"
         namespace: "{{ openshift_vm_namespace }}"
         state: absent
